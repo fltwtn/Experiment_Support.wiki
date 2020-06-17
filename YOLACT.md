@@ -1,7 +1,8 @@
-# YOLACT++
+# YOLACT++構築
+
 ## 環境
 * Cuda compilation tools, release 10.0, V10.0.130
-* Python 3.6.5
+* Python 3.7.3
 * gcc version 7.3.0 (GCC)
 
 ## 参照
@@ -11,8 +12,10 @@
 ```
 $ git clone https://github.com/dbolya/yolact.git
 $ cd yolact
+# 仮想環境にしておく
 $ pip install cython
 $ pip install opencv-python pillow==6.2.1 pycocotools matplotlib
+
 ```
 ## セットアップ(yolact++)
 ```
@@ -24,7 +27,6 @@ $ python setup.py build develop
 1. 学習済みモデルをダウンロード
     https://drive.google.com/file/d/15id0Qq5eqRbkD-N3ZjDZXdCvRyIaHpFB/view?usp=sharing
 1. 推論を実行
-
    * 画像  
 
     ```
@@ -34,8 +36,7 @@ $ python setup.py build develop
         --top_k=15 
         --images=path/to/input/folder:path/to/output/folder
     ```
-    
-   * 動画  
+    * 動画
 
     ```
     $ python eval.py 
@@ -96,58 +97,18 @@ $ python setup.py build develop
 
 1. 学習を実行  
     * モデルに応じてconfigは変更  
+    * save_folder内に初期モデル(resnet50-19c8e357.pth)を格納
 
-``` 
-$ python train.py --config=yolact_plus_resnet50_config --save_folder=/path/to/workspace/ --save_interval=20
-```
+    ``` 
+    $ python train.py --config=yolact_plus_resnet50_config --save_folder=/path/to/workspace/ --save_interval=10000
+    ```
 
 1. モデル精度評価
 
-```
-$ python eval.py --trained_model=work/yolact_plus_resnet50_0_80.pth --dataset=test_dataset
-Config not specified. Parsed yolact_plus_resnet50_config from the file name.
-
-loading annotations into memory...
-Done (t=0.00s)
-creating index...
-index created!
-Loading model... Done.
-
-Processing Images  ██████████████████████████████    466 /    466 (100.00%)     6.10 fps
-Saving data...
-Calculating mAP...
-
-       |  all  |  .50  |  .55  |  .60  |  .65  |  .70  |  .75  |  .80  |  .85  |  .90  |  .95  |
--------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+
-   box |  0.00 |  0.00 |  0.00 |  0.00 |  0.00 |  0.00 |  0.00 |  0.00 |  0.00 |  0.00 |  0.00 |
-  mask |  0.00 |  0.00 |  0.00 |  0.00 |  0.00 |  0.00 |  0.00 |  0.00 |  0.00 |  0.00 |  0.00 |
--------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+
+* jsonファイル出力
 
 ```
-
-* --output_coco_jsonをつけると検知結果のjsonファイルがresultディレクトリに保存される。
-
-
-* Error Log
-
-```
-RuntimeError: reduce failed to synchronize: device-side assert triggered
-```
-
-* クラスIDがリストサイズを超えていたことが原因(1クラスなのにIDが3になっていた)
-→ラベルマップを作成
-
-
-```
-root_dir = '/home/doi/dataset/coco_data_augmentation/output/slip_dataset/'
-slip_dataset = dataset_base.copy({
-    'name': 'Slip Dataset',
-    'train_images': root_dir + 'train/images/',
-    'train_info':   root_dir + 'train/slip_dataset_data.json',
-    'valid_images': root_dir + 'test/images/',
-    'valid_info':   root_dir + 'test/slip_dataset_data.json',
-    'has_gt': True,
-    'class_names': ('slip'),
-    'label_map': { 3:  1}
-})
+# Output a COCOEval json to submit to the website or to use the run_coco_eval.py script.
+# This command will create './results/bbox_detections.json' and './results/mask_detections.json' for detection and instance segmentation respectively.
+python eval.py --trained_model=weights/yolact_base_54_800000.pth --output_coco_json
 ```
